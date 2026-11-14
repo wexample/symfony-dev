@@ -55,6 +55,12 @@ class SeedService
 
         $this->databaseReset->truncateAll();
 
+        // The tables are emptied behind the ORM's back: entities it still
+        // manages (a user loaded by the menu's request, a seed run before)
+        // name rows that are gone, and a seeder relating to one would write
+        // a reference to nothing. Detached, they are looked up afresh.
+        $this->entityManager->clear();
+
         $counts = [];
 
         foreach ($this->seeders as $seeder) {

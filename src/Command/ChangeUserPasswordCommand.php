@@ -27,7 +27,7 @@ class ChangeUserPasswordCommand extends AbstractDevCommand
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly ManagerRegistry $managerRegistry,
         ?ParameterBagInterface $parameterBag = null,
-        string $name = null,
+        ?string $name = null,
     ) {
         parent::__construct($kernel, $bundleService, $parameterBag, $name);
     }

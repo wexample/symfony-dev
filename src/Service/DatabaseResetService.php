@@ -62,11 +62,15 @@ class DatabaseResetService
         if ($platform instanceof AbstractMySQLPlatform) {
             $this->connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
 
-            foreach ($quoted as $table) {
-                $this->connection->executeStatement('TRUNCATE TABLE '.$table);
+            // Put back whatever a TRUNCATE throws: the setting lives on the
+            // connection, which a worker or a test suite goes on using.
+            try {
+                foreach ($quoted as $table) {
+                    $this->connection->executeStatement('TRUNCATE TABLE '.$table);
+                }
+            } finally {
+                $this->connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
             }
-
-            $this->connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
 
             return;
         }

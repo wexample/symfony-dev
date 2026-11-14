@@ -19,7 +19,7 @@ class SetupCommand extends AbstractDevCommand
         KernelInterface $kernel,
         BundleService $bundleService,
         ?ParameterBagInterface $parameterBag = null,
-        string $name = null,
+        ?string $name = null,
     ) {
         if ($parameterBag && $parameterBag->has('wexample_symfony_dev.setup_hooks')) {
             $this->setupHooks = (array) $parameterBag->get('wexample_symfony_dev.setup_hooks');

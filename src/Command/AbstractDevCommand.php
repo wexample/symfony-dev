@@ -24,7 +24,7 @@ abstract class AbstractDevCommand extends AbstractBundleCommand
         protected KernelInterface $kernel,
         BundleService $bundleService,
         ?ParameterBagInterface $parameterBag = null,
-        string $name = null,
+        ?string $name = null,
     ) {
         $devVendors = [];
 
@@ -107,7 +107,7 @@ abstract class AbstractDevCommand extends AbstractBundleCommand
         ]);
     }
 
-    protected function getAppComposerConfig(int $flags = null): array|object
+    protected function getAppComposerConfig(?int $flags = null): array|object
     {
         return JsonHelper::read(
             $this->getAppComposerConfigPath(),

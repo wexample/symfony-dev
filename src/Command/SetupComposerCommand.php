@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Process\Process;
 use Wexample\Helpers\Helper\DirHelper;
 use Wexample\SymfonyHelpers\Service\BundleService;
 
@@ -45,7 +46,7 @@ class SetupComposerCommand extends AbstractDevCommand
         KernelInterface $kernel,
         BundleService $bundleService,
         ?ParameterBagInterface $parameterBag = null,
-        string $name = null,
+        ?string $name = null,
     ) {
         if ($parameterBag && $parameterBag->has('wexample_symfony_dev.vendor_dev_paths')) {
             $this->vendorDevPaths = (array) $parameterBag->get('wexample_symfony_dev.vendor_dev_paths');
@@ -73,29 +74,32 @@ class SetupComposerCommand extends AbstractDevCommand
         $this->backupComposerJson($io);
         $this->backupComposerLock($io);
 
-        $io->section('Step 2: Inject local path repositories into composer.json');
-        $packagesToReplace = $this->injectLocalRepositories($io);
+        // From here composer.json is rewritten and composer.lock moved aside:
+        // whatever stops the steps below (an exception, an interrupted
+        // install), the production-ready files are put back.
+        try {
+            $io->section('Step 2: Inject local path repositories into composer.json');
+            $packagesToReplace = $this->injectLocalRepositories($io);
 
-        if (empty($packagesToReplace)) {
-            $io->warning('No local repositories found to inject. Restoring files.');
+            if (empty($packagesToReplace)) {
+                $io->warning('No local repositories found to inject. Restoring files.');
+
+                return Command::SUCCESS;
+            }
+
+            $io->section('Step 3: Remove existing packages from vendor/');
+            $this->removeExistingPackages($io, $packagesToReplace);
+
+            $io->section('Step 4: Temporarily remove composer.lock');
+            $this->removeComposerLock($io);
+
+            $io->section('Step 5: Run composer install to create symlinks');
+            $success = $this->runComposerInstall($io);
+        } finally {
+            $io->section('Step 6: Restore original composer.json and composer.lock');
             $this->restoreComposerJson($io);
             $this->restoreComposerLock($io);
-
-            return Command::SUCCESS;
         }
-
-        $io->section('Step 3: Remove existing packages from vendor/');
-        $this->removeExistingPackages($io, $packagesToReplace);
-
-        $io->section('Step 4: Temporarily remove composer.lock');
-        $this->removeComposerLock($io);
-
-        $io->section('Step 5: Run composer install to create symlinks');
-        $success = $this->runComposerInstall($io);
-
-        $io->section('Step 6: Restore original composer.json and composer.lock');
-        $this->restoreComposerJson($io);
-        $this->restoreComposerLock($io);
 
         if (! $success) {
             $io->error('Composer install failed. Check the output above for details.');
@@ -399,17 +403,20 @@ class SetupComposerCommand extends AbstractDevCommand
             'After this, the original composer.lock will be restored.',
         ]);
 
-        $projectDir = $this->kernel->getProjectDir();
-        $cmd = "cd {$projectDir} && composer install --no-interaction 2>&1";
+        // An argument list run in the project directory: no shell, so a
+        // project path holding spaces or quotes is passed as it is.
+        $process = new Process(
+            ['composer', 'install', '--no-interaction'],
+            $this->kernel->getProjectDir(),
+        );
+        $process->setTimeout(null);
 
         $io->writeln("Running: composer install");
-        exec($cmd, $output, $exitCode);
+        $process->run(function (string $type, string $buffer) use ($io): void {
+            $io->write($buffer);
+        });
 
-        foreach ($output as $line) {
-            $io->writeln("  {$line}");
-        }
-
-        return $exitCode === 0;
+        return $process->isSuccessful();
     }
 
     private function restoreComposerJson(SymfonyStyle $io): void

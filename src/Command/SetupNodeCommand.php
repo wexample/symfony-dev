@@ -9,6 +9,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Process\Process;
 use Wexample\SymfonyDev\Service\JsDevPackagesResolver;
 use Wexample\SymfonyHelpers\Service\BundleService;
 
@@ -22,7 +23,7 @@ class SetupNodeCommand extends AbstractDevCommand
         BundleService $bundleService,
         private readonly JsDevPackagesResolver $jsDevPackagesResolver,
         ?ParameterBagInterface $parameterBag = null,
-        string $name = null,
+        ?string $name = null,
     ) {
         // Get vendor dev paths from config
         if ($parameterBag && $parameterBag->has('wexample_symfony_dev.vendor_dev_paths')) {
@@ -126,7 +127,7 @@ class SetupNodeCommand extends AbstractDevCommand
 
             $actionLabel = $forceYarnInstall ? 'Reinstalling' : 'Installing';
             $io->writeln("→ {$actionLabel} {$alias} ({$path})");
-            $exitCode = $this->runYarnInstall($path);
+            $exitCode = $this->runYarnInstall($io, $path);
 
             if ($exitCode === 0) {
                 $io->writeln("✓ Installed {$alias}");
@@ -136,18 +137,15 @@ class SetupNodeCommand extends AbstractDevCommand
         }
     }
 
-    private function runYarnInstall(string $workingDir): int
+    private function runYarnInstall(SymfonyStyle $io, string $workingDir): int
     {
-        $previousDir = getcwd();
+        // Run in the package directory rather than chdir'ing the whole
+        // process there: a failure can no longer leave the command elsewhere.
+        $process = new Process(['yarn', 'install'], $workingDir);
+        $process->setTimeout(null);
 
-        if ($previousDir === false) {
-            return 1;
-        }
-
-        chdir($workingDir);
-        passthru('yarn install', $exitCode);
-        chdir($previousDir);
-
-        return (int) $exitCode;
+        return $process->run(function (string $type, string $buffer) use ($io): void {
+            $io->write($buffer);
+        });
     }
 }
