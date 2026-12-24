@@ -1,6 +1,6 @@
 # symfony_dev
 
-Version: 6.1.1
+Version: 6.1.2
 
 Development tools for Symfony
 
