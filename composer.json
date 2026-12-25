@@ -3,7 +3,7 @@
   "description": "Development tools for Symfony",
   "type": "library",
   "license": "MIT",
-  "version": "6.1.2",
+  "version": "6.1.3",
   "autoload": {
     "psr-4": {
       "Wexample\\SymfonyDev\\": "src/"
@@ -22,8 +22,8 @@
   ],
   "require": {
     "php": ">=8.5",
-    "wexample/symfony-helpers": ">=20.1.0",
-    "wexample/symfony-testing": ">=7.0.5",
+    "wexample/symfony-helpers": ">=21.0.0",
+    "wexample/symfony-testing": ">=8.0.0",
     "symfony/process": "^7.4 || ^8.0"
   },
   "require-dev": {
