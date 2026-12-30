@@ -4,7 +4,7 @@ domains: []
 git:
   publication_strategy: main_push
 global:
-  name: symfony_dev
+  name: symfony-dev
   type: app
   version: 6.1.4
 wex:
